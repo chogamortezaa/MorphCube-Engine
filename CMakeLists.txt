@@ -29,6 +29,8 @@ add_executable(MorphCube WIN32
     src/main.cpp
     src/scene/SceneDocument.cpp
     src/scene/SceneDocument.h
+    src/assets/GltfImporter.cpp
+    src/assets/GltfImporter.h
     src/editor/MainWindow.cpp
     src/editor/MainWindow.h
     src/renderer/IrrlichtViewport.cpp
@@ -38,6 +40,7 @@ add_executable(MorphCube WIN32
 target_include_directories(MorphCube PRIVATE
     src
     "${IRRLICHT_INCLUDE_DIR}"
+    "${CMAKE_SOURCE_DIR}/third_party/cgltf"
 )
 
 target_link_libraries(MorphCube PRIVATE
@@ -69,3 +72,25 @@ if(MSVC)
 endif()
 
 add_test(NAME MorphCubeSceneTests COMMAND MorphCubeSceneTests)
+
+add_executable(MorphCubeGltfTests
+    tests/GltfImporterTests.cpp
+    src/assets/GltfImporter.cpp
+    src/assets/GltfImporter.h
+)
+
+target_include_directories(MorphCubeGltfTests PRIVATE
+    src
+    "${CMAKE_SOURCE_DIR}/third_party/cgltf"
+)
+
+target_link_libraries(MorphCubeGltfTests PRIVATE
+    Qt6::Test
+    Qt6::Gui
+)
+
+if(MSVC)
+    target_compile_options(MorphCubeGltfTests PRIVATE /W4 /permissive-)
+endif()
+
+add_test(NAME MorphCubeGltfTests COMMAND MorphCubeGltfTests)
