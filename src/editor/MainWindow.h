@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include "scene/SceneDocument.h"
 
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -18,8 +19,13 @@ private:
     void createInspectorDock();
     void createOutputDock();
     void createMenus();
+    void rebuildSceneTree();
     void updateInspector(QTreeWidgetItem* item);
+    void saveScene();
+    void openScene();
 
+    MorphCube::SceneDocument scene_;
+    QString currentScenePath_;
     IrrlichtViewport* viewport_ = nullptr;
     QTreeWidget* sceneTree_ = nullptr;
     QTreeWidgetItem* cubeItem_ = nullptr;
