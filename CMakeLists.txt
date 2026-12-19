@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MorphCube VERSION 0.1.0 LANGUAGES CXX)
+project(MorphCube VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,7 +8,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "MorphCube 0.1 currently targets Windows 10/11 with Direct3D 11.")
+    message(FATAL_ERROR "MorphCube currently targets Windows 10/11.")
 endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets)
