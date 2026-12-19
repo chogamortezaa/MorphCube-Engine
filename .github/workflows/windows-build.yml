@@ -12,8 +12,15 @@ jobs:
     runs-on: windows-2022
 
     steps:
-      - name: Checkout source
+      - name: Checkout MorphCube source
         uses: actions/checkout@v4
+
+      - name: Checkout Irrlicht 1.9
+        uses: actions/checkout@v4
+        with:
+          repository: zaki/irrlicht
+          ref: 97472da9c22ae4a49dfcefb9da5156601fa6a82a
+          path: third_party/irrlicht
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -23,12 +30,25 @@ jobs:
           target: desktop
           arch: win64_msvc2022_64
 
-      - name: Configure
+      - name: Build Irrlicht 1.9
+        shell: pwsh
+        run: |
+          $env:CL = "/DNO_IRR_COMPILE_WITH_DIRECT3D_9_"
+          msbuild "third_party/irrlicht/source/Irrlicht/Irrlicht15.0.sln" /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Configure MorphCube
         shell: pwsh
         run: cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
 
-      - name: Compile
+      - name: Compile MorphCube
         run: cmake --build build --config Release --parallel
+
+      - name: Deploy Irrlicht runtime
+        shell: pwsh
+        run: |
+          Copy-Item "third_party/irrlicht/bin/Win64-visualstudio/Irrlicht.dll" "build/Release/Irrlicht.dll" -Force
+          if (-not (Test-Path "build/Release/Irrlicht.dll")) { throw "Irrlicht.dll was not copied." }
 
       - name: Deploy Qt
         shell: pwsh
