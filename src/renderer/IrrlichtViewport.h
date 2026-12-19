@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QPoint>
+#include <QVector3D>
 #include <QTimer>
 #include <QWidget>
 
@@ -31,6 +32,7 @@ public:
     ~IrrlichtViewport() override;
 
     void setCubeSelected(bool selected);
+    void setCubeTransform(const QVector3D& position, const QVector3D& rotation, const QVector3D& scale);
 
 protected:
     QPaintEngine* paintEngine() const override;
