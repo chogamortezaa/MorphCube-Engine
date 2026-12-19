@@ -82,6 +82,11 @@ void MainWindow::createInspectorDock()
     createTransformGroup("Position", positionEditors_, -100000.0, 100000.0, 0.1, 0.0);
     createTransformGroup("Rotation", rotationEditors_, -360000.0, 360000.0, 1.0, 0.0);
     createTransformGroup("Scale", scaleEditors_, 0.001, 100000.0, 0.1, 1.0);
+    for (int axis = 0; axis < 3; ++axis) {
+        positionEditors_[axis]->setEnabled(false);
+        rotationEditors_[axis]->setEnabled(false);
+        scaleEditors_[axis]->setEnabled(false);
+    }
     layout->addStretch(1);
     dock->setWidget(inspectorPanel_);
     addDockWidget(Qt::RightDockWidgetArea, dock);
@@ -161,6 +166,11 @@ void MainWindow::updateInspector(QTreeWidgetItem* item)
 
     if (!item) {
         inspectorInfo_->setText("No object selected.");
+        for (int axis = 0; axis < 3; ++axis) {
+            positionEditors_[axis]->setEnabled(false);
+            rotationEditors_[axis]->setEnabled(false);
+            scaleEditors_[axis]->setEnabled(false);
+        }
         viewport_->setCubeSelected(false);
         updatingInspector_ = false;
         return;
@@ -170,12 +180,22 @@ void MainWindow::updateInspector(QTreeWidgetItem* item)
     MorphCube::SceneNode* node = scene_.findNode(id);
     if (!node) {
         inspectorInfo_->setText("Scene root");
+        for (int axis = 0; axis < 3; ++axis) {
+            positionEditors_[axis]->setEnabled(false);
+            rotationEditors_[axis]->setEnabled(false);
+            scaleEditors_[axis]->setEnabled(false);
+        }
         viewport_->setCubeSelected(false);
         updatingInspector_ = false;
         return;
     }
 
     selectedNodeId_ = id;
+    for (int axis = 0; axis < 3; ++axis) {
+        positionEditors_[axis]->setEnabled(true);
+        rotationEditors_[axis]->setEnabled(true);
+        scaleEditors_[axis]->setEnabled(true);
+    }
     inspectorInfo_->setText(
         QString("%1 (%2)\nStable ID: %3\nParent ID: %4")
             .arg(node->name, node->type, node->id,
