@@ -90,6 +90,15 @@ bool SceneDocument::addNode(const SceneNode& node, QString* error)
     return true;
 }
 
+SceneNode* SceneDocument::findNode(const QString& id) noexcept
+{
+    for (SceneNode& node : nodes_) {
+        if (node.id == id)
+            return &node;
+    }
+    return nullptr;
+}
+
 const SceneNode* SceneDocument::findNode(const QString& id) const noexcept
 {
     for (const SceneNode& node : nodes_) {
