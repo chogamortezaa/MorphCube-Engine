@@ -4,9 +4,8 @@
 
 class QTreeWidget;
 class QTreeWidgetItem;
-class QDockWidget;
 class QPlainTextEdit;
-class D3D11Viewport;
+class IrrlichtViewport;
 
 class MainWindow final : public QMainWindow
 {
@@ -19,9 +18,11 @@ private:
     void createInspectorDock();
     void createOutputDock();
     void createMenus();
+    void updateInspector(QTreeWidgetItem* item);
 
-    D3D11Viewport* viewport_ = nullptr;
+    IrrlichtViewport* viewport_ = nullptr;
     QTreeWidget* sceneTree_ = nullptr;
+    QTreeWidgetItem* cubeItem_ = nullptr;
     QPlainTextEdit* inspector_ = nullptr;
     QPlainTextEdit* output_ = nullptr;
 };
