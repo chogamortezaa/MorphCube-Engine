@@ -32,6 +32,7 @@ public:
     void clear();
     bool addNode(const SceneNode& node, QString* error = nullptr);
     const QVector<SceneNode>& nodes() const noexcept { return nodes_; }
+    SceneNode* findNode(const QString& id) noexcept;
     const SceneNode* findNode(const QString& id) const noexcept;
 
     QJsonObject toJson() const;
