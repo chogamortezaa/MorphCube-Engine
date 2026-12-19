@@ -1,5 +1,9 @@
 name: Build MorphCube for Windows
 
+concurrency:
+  group: morphcube-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
