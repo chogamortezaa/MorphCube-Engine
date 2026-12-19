@@ -1,5 +1,5 @@
 #define MyAppName "MorphCube Engine"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "MorphCube"
 #define MyAppExeName "MorphCube.exe"
 
