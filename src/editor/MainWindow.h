@@ -6,6 +6,9 @@
 class QTreeWidget;
 class QTreeWidgetItem;
 class QPlainTextEdit;
+class QWidget;
+class QLabel;
+class QDoubleSpinBox;
 class IrrlichtViewport;
 
 class MainWindow final : public QMainWindow
@@ -21,6 +24,7 @@ private:
     void createMenus();
     void rebuildSceneTree();
     void updateInspector(QTreeWidgetItem* item);
+    void applyInspectorTransform();
     void saveScene();
     void openScene();
 
@@ -29,6 +33,12 @@ private:
     IrrlichtViewport* viewport_ = nullptr;
     QTreeWidget* sceneTree_ = nullptr;
     QTreeWidgetItem* cubeItem_ = nullptr;
-    QPlainTextEdit* inspector_ = nullptr;
+    QWidget* inspectorPanel_ = nullptr;
+    QLabel* inspectorInfo_ = nullptr;
+    QDoubleSpinBox* positionEditors_[3] = {nullptr, nullptr, nullptr};
+    QDoubleSpinBox* rotationEditors_[3] = {nullptr, nullptr, nullptr};
+    QDoubleSpinBox* scaleEditors_[3] = {nullptr, nullptr, nullptr};
+    QString selectedNodeId_;
+    bool updatingInspector_ = false;
     QPlainTextEdit* output_ = nullptr;
 };
