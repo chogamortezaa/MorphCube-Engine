@@ -2,6 +2,10 @@
 #include "renderer/IrrlichtViewport.h"
 
 #include <QDockWidget>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLabel>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHash>
@@ -10,6 +14,8 @@
 #include <QPlainTextEdit>
 #include <QStatusBar>
 #include <QTreeWidget>
+#include <QVBoxLayout>
+#include <QSignalBlocker>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
@@ -47,10 +53,37 @@ void MainWindow::createSceneDock()
 void MainWindow::createInspectorDock()
 {
     auto* dock = new QDockWidget("Inspector", this);
-    inspector_ = new QPlainTextEdit(dock);
-    inspector_->setReadOnly(true);
-    inspector_->setPlainText("Select an object in the Scene panel.");
-    dock->setWidget(inspector_);
+    inspectorPanel_ = new QWidget(dock);
+    auto* layout = new QVBoxLayout(inspectorPanel_);
+    inspectorInfo_ = new QLabel("Select an object in the Scene panel.", inspectorPanel_);
+    inspectorInfo_->setWordWrap(true);
+    layout->addWidget(inspectorInfo_);
+
+    auto createTransformGroup = [this, layout](const QString& title,
+                                               QDoubleSpinBox* (&editors)[3],
+                                               double minimum, double maximum,
+                                               double step, double initial) {
+        auto* group = new QGroupBox(title, inspectorPanel_);
+        auto* form = new QFormLayout(group);
+        const char* axes[] = {"X", "Y", "Z"};
+        for (int axis = 0; axis < 3; ++axis) {
+            editors[axis] = new QDoubleSpinBox(group);
+            editors[axis]->setRange(minimum, maximum);
+            editors[axis]->setDecimals(3);
+            editors[axis]->setSingleStep(step);
+            editors[axis]->setValue(initial);
+            form->addRow(axes[axis], editors[axis]);
+            connect(editors[axis], qOverload<double>(&QDoubleSpinBox::valueChanged),
+                    this, [this](double) { if (!updatingInspector_) applyInspectorTransform(); });
+        }
+        layout->addWidget(group);
+    };
+
+    createTransformGroup("Position", positionEditors_, -100000.0, 100000.0, 0.1, 0.0);
+    createTransformGroup("Rotation", rotationEditors_, -360000.0, 360000.0, 1.0, 0.0);
+    createTransformGroup("Scale", scaleEditors_, 0.001, 100000.0, 0.1, 1.0);
+    layout->addStretch(1);
+    dock->setWidget(inspectorPanel_);
     addDockWidget(Qt::RightDockWidgetArea, dock);
 }
 
@@ -123,19 +156,41 @@ void MainWindow::rebuildSceneTree()
 
 void MainWindow::updateInspector(QTreeWidgetItem* item)
 {
+    updatingInspector_ = true;
+    selectedNodeId_.clear();
+
     if (!item) {
-        inspector_->setPlainText("No object selected.");
+        inspectorInfo_->setText("No object selected.");
         viewport_->setCubeSelected(false);
+        updatingInspector_ = false;
         return;
     }
 
     const QString id = item->data(0, Qt::UserRole).toString();
-    const MorphCube::SceneNode* node = scene_.findNode(id);
+    MorphCube::SceneNode* node = scene_.findNode(id);
     if (!node) {
-        inspector_->setPlainText("Scene root");
+        inspectorInfo_->setText("Scene root");
         viewport_->setCubeSelected(false);
+        updatingInspector_ = false;
         return;
     }
+
+    selectedNodeId_ = id;
+    inspectorInfo_->setText(
+        QString("%1 (%2)\nStable ID: %3\nParent ID: %4")
+            .arg(node->name, node->type, node->id,
+                 node->parentId.isEmpty() ? QString("None") : node->parentId));
+
+    const auto setEditors = [](QDoubleSpinBox* (&editors)[3], const QVector3D& value) {
+        const double components[] = {value.x(), value.y(), value.z()};
+        for (int axis = 0; axis < 3; ++axis) {
+            const QSignalBlocker blocker(editors[axis]);
+            editors[axis]->setValue(components[axis]);
+        }
+    };
+    setEditors(positionEditors_, node->transform.position);
+    setEditors(rotationEditors_, node->transform.rotation);
+    setEditors(scaleEditors_, node->transform.scale);
 
     const bool isViewportCube = node->type == "Mesh" && node->name == "Cube";
     viewport_->setCubeSelected(isViewportCube);
@@ -144,20 +199,34 @@ void MainWindow::updateInspector(QTreeWidgetItem* item)
                                     node->transform.rotation,
                                     node->transform.scale);
     }
-    const auto& t = node->transform;
-    inspector_->setPlainText(
-        QString("%1 (%2)\n\nStable ID: %3\nParent ID: %4\n\nTransform\n"
-                "  Position: %5, %6, %7\n"
-                "  Rotation: %8, %9, %10\n"
-                "  Scale: %11, %12, %13\n\n"
-                "Asset: not assigned")
-            .arg(node->name, node->type, node->id,
-                 node->parentId.isEmpty() ? QString("None") : node->parentId)
-            .arg(t.position.x()).arg(t.position.y()).arg(t.position.z())
-            .arg(t.rotation.x()).arg(t.rotation.y()).arg(t.rotation.z())
-            .arg(t.scale.x()).arg(t.scale.y()).arg(t.scale.z()));
+    updatingInspector_ = false;
 }
 
+void MainWindow::applyInspectorTransform()
+{
+    if (updatingInspector_ || selectedNodeId_.isEmpty())
+        return;
+
+    MorphCube::SceneNode* node = scene_.findNode(selectedNodeId_);
+    if (!node)
+        return;
+
+    const auto readEditors = [](QDoubleSpinBox* (&editors)[3]) {
+        return QVector3D(static_cast<float>(editors[0]->value()),
+                         static_cast<float>(editors[1]->value()),
+                         static_cast<float>(editors[2]->value()));
+    };
+    node->transform.position = readEditors(positionEditors_);
+    node->transform.rotation = readEditors(rotationEditors_);
+    node->transform.scale = readEditors(scaleEditors_);
+
+    if (node->type == "Mesh" && node->name == "Cube") {
+        viewport_->setCubeTransform(node->transform.position,
+                                    node->transform.rotation,
+                                    node->transform.scale);
+    }
+    statusBar()->showMessage("Transform updated | Save the scene to keep changes", 2500);
+}
 void MainWindow::saveScene()
 {
     if (currentScenePath_.isEmpty()) {
