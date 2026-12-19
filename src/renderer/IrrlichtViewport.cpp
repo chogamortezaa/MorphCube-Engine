@@ -31,7 +31,6 @@ IrrlichtViewport::~IrrlichtViewport()
     renderTimer_.stop();
 
     if (device_) {
-        device_->closeDevice();
         device_->drop();
         device_ = nullptr;
     }
@@ -90,7 +89,7 @@ bool IrrlichtViewport::initializeIrrlicht()
         cube_->setPosition(irr::core::vector3df(0.0f, 0.75f, 0.0f));
         cube_->setMaterialFlag(irr::video::EMF_LIGHTING, false);
         cube_->setMaterialFlag(irr::video::EMF_BACK_FACE_CULLING, false);
-        setCubeSelected(false);
+        setCubeSelected(cubeSelected_);
     }
 
     camera_ = sceneManager_->addCameraSceneNode(
