@@ -13,20 +13,34 @@ endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets)
 
+set(IRRLICHT_ROOT "${CMAKE_SOURCE_DIR}/third_party/irrlicht")
+set(IRRLICHT_INCLUDE_DIR "${IRRLICHT_ROOT}/include")
+set(IRRLICHT_LIBRARY "${IRRLICHT_ROOT}/lib/Win64-visualstudio/Irrlicht.lib")
+
+if(NOT EXISTS "${IRRLICHT_INCLUDE_DIR}/irrlicht.h")
+    message(FATAL_ERROR "Irrlicht headers were not checked out. See the Windows build workflow.")
+endif()
+
+if(NOT EXISTS "${IRRLICHT_LIBRARY}")
+    message(FATAL_ERROR "Irrlicht.lib was not built. See the Windows build workflow.")
+endif()
+
 add_executable(MorphCube WIN32
     src/main.cpp
     src/editor/MainWindow.cpp
     src/editor/MainWindow.h
-    src/renderer/D3D11Viewport.cpp
-    src/renderer/D3D11Viewport.h
+    src/renderer/IrrlichtViewport.cpp
+    src/renderer/IrrlichtViewport.h
 )
 
-target_include_directories(MorphCube PRIVATE src)
+target_include_directories(MorphCube PRIVATE
+    src
+    "${IRRLICHT_INCLUDE_DIR}"
+)
+
 target_link_libraries(MorphCube PRIVATE
     Qt6::Widgets
-    d3d11
-    dxgi
-    d3dcompiler
+    "${IRRLICHT_LIBRARY}"
 )
 
 if(MSVC)
