@@ -7,6 +7,7 @@
 #include <QSaveFile>
 #include <QUuid>
 #include <QSet>
+#include <QHash>
 
 namespace MorphCube {
 namespace {
@@ -164,6 +165,24 @@ bool SceneDocument::fromJson(const QJsonObject& json, QString* error)
         if (!node.parentId.isEmpty() && !ids.contains(node.parentId)) {
             setError(error, QString("Scene references a missing parent: %1").arg(node.parentId));
             return false;
+        }
+    }
+
+    // Reject self-parenting and longer parent cycles before accepting the document.
+    QHash<QString, QString> parentById;
+    for (const SceneNode& node : parsed)
+        parentById.insert(node.id, node.parentId);
+
+    for (const SceneNode& node : parsed) {
+        QSet<QString> visited;
+        QString cursor = node.id;
+        while (!cursor.isEmpty()) {
+            if (visited.contains(cursor)) {
+                setError(error, QString("Scene hierarchy contains a parent cycle at node: %1").arg(cursor));
+                return false;
+            }
+            visited.insert(cursor);
+            cursor = parentById.value(cursor);
         }
     }
 
