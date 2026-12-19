@@ -27,6 +27,8 @@ endif()
 
 add_executable(MorphCube WIN32
     src/main.cpp
+    src/scene/SceneDocument.cpp
+    src/scene/SceneDocument.h
     src/editor/MainWindow.cpp
     src/editor/MainWindow.h
     src/renderer/IrrlichtViewport.cpp
