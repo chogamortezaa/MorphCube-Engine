@@ -2,15 +2,17 @@
 #include "renderer/IrrlichtViewport.h"
 
 #include <QDockWidget>
-#include <QTreeWidget>
-#include <QPlainTextEdit>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QMenuBar>
+#include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QStatusBar>
-#include <QWidget>
+#include <QTreeWidget>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
 {
-    setWindowTitle("MorphCube Engine 0.2");
+    setWindowTitle("MorphCube Engine 0.3 Preview");
     resize(1440, 900);
     setDockNestingEnabled(true);
 
@@ -28,9 +30,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent)
                 updateInspector(current);
             });
 
-    sceneTree_->setCurrentItem(cubeItem_);
-
-    statusBar()->showMessage("Ready | Irrlicht 1.9 / OpenGL");
+    rebuildSceneTree();
+    statusBar()->showMessage("Ready | Scene document system");
 }
 
 void MainWindow::createSceneDock()
@@ -38,13 +39,6 @@ void MainWindow::createSceneDock()
     auto* dock = new QDockWidget("Scene", this);
     sceneTree_ = new QTreeWidget(dock);
     sceneTree_->setHeaderHidden(true);
-
-    auto* root = new QTreeWidgetItem(sceneTree_, {"Scene"});
-    new QTreeWidgetItem(root, {"Camera"});
-    new QTreeWidgetItem(root, {"Directional Light"});
-    cubeItem_ = new QTreeWidgetItem(root, {"Cube"});
-
-    root->setExpanded(true);
     dock->setWidget(sceneTree_);
     addDockWidget(Qt::LeftDockWidgetArea, dock);
 }
@@ -65,11 +59,28 @@ void MainWindow::createOutputDock()
     output_ = new QPlainTextEdit(dock);
     output_->setReadOnly(true);
     output_->setMaximumBlockCount(1000);
-    output_->appendPlainText("MorphCube Engine 0.2 initialized.");
-    output_->appendPlainText("Irrlicht 1.9 / OpenGL viewport will initialize when shown.");
-    output_->appendPlainText("Camera: right-click or middle-click and drag to orbit; mouse wheel to zoom.");
+    output_->appendPlainText("MorphCube scene document system initialized.");
+    output_->appendPlainText("Scene data uses stable IDs and versioned JSON serialization.");
     dock->setWidget(output_);
     addDockWidget(Qt::BottomDockWidgetArea, dock);
+}
+
+void MainWindow::rebuildSceneTree()
+{
+    sceneTree_->clear();
+    auto* root = new QTreeWidgetItem(sceneTree_, {"Scene"});
+    cubeItem_ = nullptr;
+
+    for (const MorphCube::SceneNode& node : scene_.nodes()) {
+        auto* item = new QTreeWidgetItem(root, {node.name});
+        item->setData(0, Qt::UserRole, node.id);
+        item->setToolTip(0, QString("%1 | %2").arg(node.type, node.id));
+        if (node.type == "Mesh" && !cubeItem_)
+            cubeItem_ = item;
+    }
+
+    root->setExpanded(true);
+    sceneTree_->setCurrentItem(cubeItem_ ? cubeItem_ : root);
 }
 
 void MainWindow::updateInspector(QTreeWidgetItem* item)
@@ -80,44 +91,87 @@ void MainWindow::updateInspector(QTreeWidgetItem* item)
         return;
     }
 
-    const QString name = item->text(0);
-    const bool isCube = name == "Cube";
-    viewport_->setCubeSelected(isCube);
-
-    if (isCube) {
-        inspector_->setPlainText(
-            "Cube (Test Object)\n\n"
-            "Transform\n"
-            "  Position: 0.0, 0.75, 0.0\n"
-            "  Rotation: 0.0, 0.0, 0.0\n"
-            "  Scale:    1.0, 1.0, 1.0\n\n"
-            "Renderer\n"
-            "  Irrlicht Scene Node\n"
-            "  Material: Default\n\n"
-            "Morph Targets\n"
-            "  No model loaded");
-    } else if (name == "Camera") {
-        inspector_->setPlainText(
-            "Camera\n\n"
-            "Type: Editor Orbit Camera\n"
-            "Controls\n"
-            "  Right/Middle Drag: Orbit\n"
-            "  Mouse Wheel: Zoom");
-    } else if (name == "Directional Light") {
-        inspector_->setPlainText(
-            "Directional Light\n\n"
-            "Type: Scene placeholder\n"
-            "Lighting is not enabled on the test cube.");
-    } else {
-        inspector_->setPlainText("Scene\n\nNo scene object selected.");
+    const QString id = item->data(0, Qt::UserRole).toString();
+    const MorphCube::SceneNode* node = scene_.findNode(id);
+    if (!node) {
+        inspector_->setPlainText("Scene root");
+        viewport_->setCubeSelected(false);
+        return;
     }
+
+    viewport_->setCubeSelected(node->type == "Mesh" && node->name == "Cube");
+    const auto& t = node->transform;
+    inspector_->setPlainText(
+        QString("%1 (%2)\n\nStable ID: %3\nParent ID: %4\n\nTransform\n"
+                "  Position: %5, %6, %7\n"
+                "  Rotation: %8, %9, %10\n"
+                "  Scale: %11, %12, %13\n\n"
+                "Asset: not assigned")
+            .arg(node->name, node->type, node->id,
+                 node->parentId.isEmpty() ? QString("None") : node->parentId)
+            .arg(t.position.x()).arg(t.position.y()).arg(t.position.z())
+            .arg(t.rotation.x()).arg(t.rotation.y()).arg(t.rotation.z())
+            .arg(t.scale.x()).arg(t.scale.y()).arg(t.scale.z()));
+}
+
+void MainWindow::saveScene()
+{
+    if (currentScenePath_.isEmpty()) {
+        currentScenePath_ = QFileDialog::getSaveFileName(
+            this, "Save MorphCube Scene", "Untitled.mcscene",
+            "MorphCube Scene (*.mcscene);;JSON (*.json)");
+    }
+    if (currentScenePath_.isEmpty())
+        return;
+
+    QString error;
+    if (!scene_.save(currentScenePath_, &error)) {
+        QMessageBox::critical(this, "Save Scene Failed", error);
+        output_->appendPlainText("Save failed: " + error);
+        return;
+    }
+    output_->appendPlainText("Saved scene: " + currentScenePath_);
+    statusBar()->showMessage("Scene saved", 3000);
+}
+
+void MainWindow::openScene()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Open MorphCube Scene", QString(),
+        "MorphCube Scene (*.mcscene *.json);;All files (*.*)");
+    if (path.isEmpty())
+        return;
+
+    MorphCube::SceneDocument loaded;
+    QString error;
+    if (!loaded.load(path, &error)) {
+        QMessageBox::critical(this, "Open Scene Failed", error);
+        output_->appendPlainText("Open failed: " + error);
+        return;
+    }
+
+    scene_ = loaded;
+    currentScenePath_ = path;
+    rebuildSceneTree();
+    output_->appendPlainText("Opened scene: " + path);
+    statusBar()->showMessage("Scene opened", 3000);
 }
 
 void MainWindow::createMenus()
 {
     auto* fileMenu = menuBar()->addMenu("&File");
-    fileMenu->addAction("New Scene");
-    fileMenu->addAction("Open Project...");
+    fileMenu->addAction("New Scene", this, [this] {
+        scene_.clear();
+        currentScenePath_.clear();
+        rebuildSceneTree();
+        output_->appendPlainText("New scene created.");
+    });
+    fileMenu->addAction("Open Scene...", this, &MainWindow::openScene);
+    fileMenu->addAction("Save Scene", this, &MainWindow::saveScene);
+    fileMenu->addAction("Save Scene As...", this, [this] {
+        currentScenePath_.clear();
+        saveScene();
+    });
     fileMenu->addSeparator();
     fileMenu->addAction("Exit", this, &QWidget::close);
 
@@ -128,6 +182,7 @@ void MainWindow::createMenus()
 
     auto* helpMenu = menuBar()->addMenu("&Help");
     helpMenu->addAction("About MorphCube", this, [this] {
-        statusBar()->showMessage("MorphCube Engine 0.2 | Qt 6 / Irrlicht 1.9 / OpenGL", 5000);
+        QMessageBox::about(this, "About MorphCube",
+            "MorphCube Engine 0.3 Preview\nQt 6 / Irrlicht 1.9 / OpenGL");
     });
 }
