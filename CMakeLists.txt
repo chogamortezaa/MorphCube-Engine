@@ -11,7 +11,7 @@ if(NOT WIN32)
     message(FATAL_ERROR "MorphCube currently targets Windows 10/11.")
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Test)
 
 set(IRRLICHT_ROOT "${CMAKE_SOURCE_DIR}/third_party/irrlicht")
 set(IRRLICHT_INCLUDE_DIR "${IRRLICHT_ROOT}/include")
@@ -48,3 +48,24 @@ target_link_libraries(MorphCube PRIVATE
 if(MSVC)
     target_compile_options(MorphCube PRIVATE /W4 /permissive-)
 endif()
+
+enable_testing()
+
+add_executable(MorphCubeSceneTests
+    tests/SceneDocumentTests.cpp
+    src/scene/SceneDocument.cpp
+    src/scene/SceneDocument.h
+)
+
+target_include_directories(MorphCubeSceneTests PRIVATE src)
+
+target_link_libraries(MorphCubeSceneTests PRIVATE
+    Qt6::Test
+    Qt6::Gui
+)
+
+if(MSVC)
+    target_compile_options(MorphCubeSceneTests PRIVATE /W4 /permissive-)
+endif()
+
+add_test(NAME MorphCubeSceneTests COMMAND MorphCubeSceneTests)
