@@ -4,6 +4,7 @@
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHash>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPlainTextEdit>
@@ -69,17 +70,54 @@ void MainWindow::rebuildSceneTree()
 {
     sceneTree_->clear();
     auto* root = new QTreeWidgetItem(sceneTree_, {"Scene"});
+    QHash<QString, QTreeWidgetItem*> items;
+    QVector<const MorphCube::SceneNode*> pending;
     cubeItem_ = nullptr;
 
-    for (const MorphCube::SceneNode& node : scene_.nodes()) {
-        auto* item = new QTreeWidgetItem(root, {node.name});
-        item->setData(0, Qt::UserRole, node.id);
-        item->setToolTip(0, QString("%1 | %2").arg(node.type, node.id));
-        if (node.type == "Mesh" && !cubeItem_)
-            cubeItem_ = item;
+    for (const MorphCube::SceneNode& node : scene_.nodes())
+        pending.append(&node);
+
+    // Add nodes only after their parent has been added, preserving hierarchy
+    // even when a file lists children before parents.
+    while (!pending.isEmpty()) {
+        bool addedAny = false;
+        for (int i = 0; i < pending.size();) {
+            const MorphCube::SceneNode* node = pending[i];
+            QTreeWidgetItem* parentItem = node->parentId.isEmpty()
+                ? root : items.value(node->parentId, nullptr);
+
+            if (!parentItem) {
+                ++i;
+                continue;
+            }
+
+            auto* item = new QTreeWidgetItem(parentItem, {node->name});
+            item->setData(0, Qt::UserRole, node->id);
+            item->setToolTip(0, QString("%1 | %2").arg(node->type, node->id));
+            items.insert(node->id, item);
+            if (node->type == "Mesh" && node->name == "Cube")
+                cubeItem_ = item;
+            pending.removeAt(i);
+            addedAny = true;
+        }
+
+        // Defensive fallback for malformed in-memory data: keep the UI usable.
+        if (!addedAny) {
+            for (const MorphCube::SceneNode* node : pending) {
+                auto* item = new QTreeWidgetItem(root, {node->name});
+                item->setData(0, Qt::UserRole, node->id);
+                item->setToolTip(0, QString("Unresolved parent | %1").arg(node->id));
+                if (node->type == "Mesh" && node->name == "Cube")
+                    cubeItem_ = item;
+            }
+            pending.clear();
+        }
     }
 
     root->setExpanded(true);
+    for (auto it = items.begin(); it != items.end(); ++it)
+        if (it.value()->parent() != root)
+            it.value()->parent()->setExpanded(true);
     sceneTree_->setCurrentItem(cubeItem_ ? cubeItem_ : root);
 }
 
@@ -99,7 +137,13 @@ void MainWindow::updateInspector(QTreeWidgetItem* item)
         return;
     }
 
-    viewport_->setCubeSelected(node->type == "Mesh" && node->name == "Cube");
+    const bool isViewportCube = node->type == "Mesh" && node->name == "Cube";
+    viewport_->setCubeSelected(isViewportCube);
+    if (isViewportCube) {
+        viewport_->setCubeTransform(node->transform.position,
+                                    node->transform.rotation,
+                                    node->transform.scale);
+    }
     const auto& t = node->transform;
     inspector_->setPlainText(
         QString("%1 (%2)\n\nStable ID: %3\nParent ID: %4\n\nTransform\n"
