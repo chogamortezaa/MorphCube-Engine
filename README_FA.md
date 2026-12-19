@@ -25,7 +25,7 @@ MorphCube یک پروژه مستقل برای ساخت موتور بازی و و
 - CMake
 - GitHub Actions و Inno Setup برای ساخت نصب‌کننده ویندوز
 
-کد Irrlicht در زمان ساخت ابری از مخزن اصلی آن، با یک شناسه commit ثابت دریافت و با Visual Studio 2022 کامپایل می‌شود. برای اطلاع از مجوز، بخش `THIRD_PARTY_NOTICES.txt` را ببینید.
+کد Irrlicht در زمان ساخت ابری از مخزن اصلی آن، با یک شناسه commit ثابت دریافت و با Visual Studio 2022 و MSBuild کامپایل می‌شود. برای اطلاع از مجوز، بخش `THIRD_PARTY_NOTICES.txt` را ببینید.
 
 ## ساخت ابری و دریافت نصب‌کننده
 
