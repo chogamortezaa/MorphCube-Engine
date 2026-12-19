@@ -53,6 +53,9 @@ jobs:
       - name: Compile MorphCube
         run: cmake --build build --config Release --parallel
 
+      - name: Run automated tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
       - name: Deploy Irrlicht runtime
         shell: pwsh
         run: |
