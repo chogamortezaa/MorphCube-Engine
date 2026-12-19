@@ -87,9 +87,8 @@ void D3D11Viewport::resizeSwapChain()
 
     context_->OMSetRenderTargets(0, nullptr, nullptr);
     releaseRenderTarget();
-
-    const UINT w = std::max(1, UINT(width() * devicePixelRatio()));
-    const UINT h = std::max(1, UINT(height() * devicePixelRatio()));
+const UINT w = std::max<UINT>(static_cast<UINT>(width()), 1u);
+const UINT h = std::max<UINT>(static_cast<UINT>(height()), 1u);
     HRESULT hr = swapChain_->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
     if (SUCCEEDED(hr)) createRenderTarget();
 }
