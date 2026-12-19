@@ -27,6 +27,7 @@ private:
     void applyInspectorTransform();
     void saveScene();
     void openScene();
+    void inspectGltfModel();
 
     MorphCube::SceneDocument scene_;
     QString currentScenePath_;
