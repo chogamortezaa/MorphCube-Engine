@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "renderer/IrrlichtViewport.h"
+#include "assets/GltfImporter.h"
 
 #include <QDockWidget>
 #include <QDoubleSpinBox>
@@ -290,6 +291,41 @@ void MainWindow::openScene()
     statusBar()->showMessage("Scene opened", 3000);
 }
 
+void MainWindow::inspectGltfModel()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, "Inspect glTF Model", QString(),
+        "glTF Models (*.gltf *.glb);;All files (*.*)");
+    if (path.isEmpty())
+        return;
+
+    MorphCube::ImportedModel model;
+    QString error;
+    if (!MorphCube::GltfImporter::load(path, &model, &error)) {
+        QMessageBox::critical(this, "Model Import Failed", error);
+        output_->appendPlainText("glTF import failed: " + error);
+        return;
+    }
+
+    qsizetype primitiveCount = 0;
+    qsizetype morphTargetCount = 0;
+    for (const auto& mesh : model.meshes) {
+        primitiveCount += mesh.primitives.size();
+        for (const auto& primitive : mesh.primitives)
+            morphTargetCount += primitive.morphTargets.size();
+    }
+    const QString summary = QString(
+        "File: %1\\nMeshes: %2\\nPrimitives: %3\\nNodes: %4\\nSkins: %5\\nMorph targets: %6\\nAnimations: %7\\nMaterials: %8\\nImages: %9")
+        .arg(QFileInfo(path).fileName())
+        .arg(model.meshes.size()).arg(primitiveCount).arg(model.nodes.size())
+        .arg(model.skins.size()).arg(morphTargetCount).arg(model.animations.size())
+        .arg(model.materialCount).arg(model.imageCount);
+    output_->appendPlainText("glTF inspected: " + path);
+    output_->appendPlainText(summary);
+    QMessageBox::information(this, "glTF Model Inspection", summary +
+        "\\n\\nGeometry and animation data were parsed. Viewport rendering and scene insertion are not yet implemented.");
+}
+
 void MainWindow::createMenus()
 {
     auto* fileMenu = menuBar()->addMenu("&File");
@@ -300,6 +336,7 @@ void MainWindow::createMenus()
         output_->appendPlainText("New scene created.");
     });
     fileMenu->addAction("Open Scene...", this, &MainWindow::openScene);
+    fileMenu->addAction("Inspect glTF Model...", this, &MainWindow::inspectGltfModel);
     fileMenu->addAction("Save Scene", this, &MainWindow::saveScene);
     fileMenu->addAction("Save Scene As...", this, [this] {
         currentScenePath_.clear();
