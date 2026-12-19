@@ -1,53 +1,42 @@
-# MorphCube Engine 0.1 — پایه C++ و Direct3D 11
+# MorphCube Engine 0.2 — ویرایشگر سه‌بعدی در حال توسعه
 
-این بسته یک اسکلت واقعی C++ برای شروع موتور ویندوزی MorphCube است؛ نمونه پایتون نیست.
+MorphCube یک پروژه مستقل برای ساخت موتور بازی و ویرایشگر صحنه است. رابط ویرایشگر با Qt 6 و هسته سه‌بعدی آن با Irrlicht 1.9 ساخته می‌شود. این پروژه از کد اختصاصی CopperCube استفاده نمی‌کند.
 
-## وضعیت فعلی
-- پنجره اصلی Qt 6
-- پنل Scene، Inspector و Output
-- پنجره Viewport مبتنی بر Direct3D 11
-- ساخت Swap Chain و پاک‌کردن صفحه با رندر Direct3D 11
-- آماده‌سازی ساختار برای افزودن Renderer، Importer و Morph Animation
+## وضعیت نسخه ۰٫۲
 
-## هنوز پیاده‌سازی نشده
-- بارگذاری GLB و FBX
-- نمایش مش و متریال
-- Shape Key / Morph Animation
-- Timeline و اجرای بازی
-- نصب‌کننده نهایی
+در این شاخه، اتصال اولیه Irrlicht به پنجره Qt در حال پیاده‌سازی است. محدوده این مرحله:
 
-## نیازمندی‌ها
-- Windows 10 یا 11 نسخه 64 بیتی
-- Visual Studio 2022 با Desktop development with C++
-- Windows 10/11 SDK
-- Qt 6.5 یا جدیدتر (MSVC 2022 64-bit)
-- CMake 3.24 یا جدیدتر
+- پنل‌های Scene، Inspector و Output
+- Viewport سه‌بعدی با رندر OpenGL از طریق Irrlicht
+- مکعب آزمایشی در صحنه
+- شبکه زمین و محورهای X/Y/Z
+- چرخاندن دوربین با کشیدن دکمه راست یا وسط ماوس
+- نزدیک و دور کردن دوربین با چرخ ماوس
+- انتخاب مکعب از Scene و نمایش اطلاعات آن در Inspector
 
-## ساخت با CMake
-از Developer PowerShell for VS 2022 در پوشه پروژه اجرا کنید:
+این نسخه هنوز موتور بازی کامل یا نسخه آماده انتشار نیست. بارگذاری GLB/FBX، ویرایش متریال، Shape Key/Morph Animation، Timeline و خروجی گرفتن بازی در مراحل بعدی توسعه قرار دارند.
 
-```powershell
-cmake -S . -B build -DCMAKE_PREFIX_PATH="C:/Qt/6.x.x/msvc2022_64"
-cmake --build build --config Release
-```
+## فناوری‌ها
 
-فایل خروجی معمولاً در این مسیر ساخته می‌شود:
+- C++20
+- Qt 6 Widgets
+- Irrlicht Engine 1.9
+- OpenGL
+- CMake
+- GitHub Actions و Inno Setup برای ساخت نصب‌کننده ویندوز
 
-```text
-build/Release/MorphCube.exe
-```
-
-برای اجرای مستقل، وابستگی‌های Qt باید با `windeployqt` کنار برنامه کپی شوند. این مرحله و ساخت Installer در مرحله بسته‌بندی اضافه خواهد شد.
-
-## نکته فنی
-این نسخه اولین پایه رندر Direct3D 11 است و هنوز موتور بازی کامل یا نسخه قابل انتشار محسوب نمی‌شود.
-
+کد Irrlicht در زمان ساخت ابری از مخزن اصلی آن، با یک شناسه commit ثابت دریافت و با Visual Studio 2022 کامپایل می‌شود. برای اطلاع از مجوز، بخش `THIRD_PARTY_NOTICES.txt` را ببینید.
 
 ## ساخت ابری و دریافت نصب‌کننده
-1. یک مخزن عمومی (Public repository) در GitHub بسازید.
-2. محتویات این پوشه را در مخزن بارگذاری کنید؛ فایل `.github/workflows/windows-build.yml` باید حفظ شود.
-3. از زبانه Actions، گردش‌کار `Build MorphCube for Windows` را اجرا کنید.
-4. پس از پایان موفق، در بخش Artifacts فایل `MorphCubeSetup-Windows-x64` را دانلود کنید.
-5. داخل ZIP خروجی، `MorphCubeSetup.exe` قرار دارد.
 
-توجه: اولین اجرای گردش‌کار ممکن است به علت دریافت Qt و Inno Setup چند دقیقه طول بکشد. خروجی فقط در صورت موفقیت کامپایل و بسته‌بندی ایجاد می‌شود.
+1. شاخه `feature/morphcube-0.2` را در GitHub باز کنید.
+2. وارد زبانه **Actions** شوید.
+3. گردش‌کار **Build MorphCube for Windows** را انتخاب کنید.
+4. پس از پایان موفق ساخت، Artifact با نام `MorphCubeSetup-Windows-x64` را دانلود کنید.
+5. فایل `MorphCubeSetup.exe` داخل ZIP قرار دارد.
+
+ساخت فقط زمانی موفق محسوب می‌شود که همه مراحل کامپایل Irrlicht، کامپایل MorphCube و بسته‌بندی نصب‌کننده با موفقیت تمام شده باشند.
+
+## ساخت محلی
+
+ساخت محلی علاوه بر Qt 6 و CMake، به سورس Irrlicht 1.9 و کتابخانه ساخته‌شده آن نیاز دارد. گردش‌کار GitHub Actions این مراحل را به‌صورت خودکار انجام می‌دهد؛ بنابراین برای دریافت نسخه آزمایشی نیازی به نصب ابزارهای برنامه‌نویسی روی رایانه خود نداری.
