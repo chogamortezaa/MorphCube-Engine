@@ -126,6 +126,18 @@ void IrrlichtViewport::setCubeSelected(bool selected)
     material.AmbientColor = material.DiffuseColor;
 }
 
+void IrrlichtViewport::setCubeTransform(const QVector3D& position,
+                                                const QVector3D& rotation,
+                                                const QVector3D& scale)
+{
+    if (!cube_)
+        return;
+
+    cube_->setPosition(irr::core::vector3df(position.x(), position.y(), position.z()));
+    cube_->setRotation(irr::core::vector3df(rotation.x(), rotation.y(), rotation.z()));
+    cube_->setScale(irr::core::vector3df(scale.x(), scale.y(), scale.z()));
+}
+
 void IrrlichtViewport::updateCamera()
 {
     if (!camera_)
